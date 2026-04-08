@@ -75,8 +75,8 @@ export class Game {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 
     this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2(0x000511, 0.06);
-    this.scene.background = new THREE.Color(0x000511);
+    this.scene.fog = new THREE.FogExp2(0xddf0ff, 0.035);
+    this.scene.background = new THREE.Color(0xddf0ff);
 
     this.camera = new THREE.PerspectiveCamera(
       75,

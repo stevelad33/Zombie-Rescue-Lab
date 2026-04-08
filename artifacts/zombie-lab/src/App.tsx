@@ -101,7 +101,7 @@ function App() {
         height: "100vh",
         overflow: "hidden",
         position: "relative",
-        background: "#000",
+        background: "#ddf0ff",
       }}
     >
       <canvas
