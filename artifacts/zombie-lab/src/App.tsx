@@ -92,7 +92,7 @@ function App() {
     };
   }, []);
 
-  const isPlaying = gameState.phase === "playing";
+  const isPlaying = gameState.phase === "playing" || gameState.phase === "levelTransition";
 
   return (
     <div
@@ -120,10 +120,6 @@ function App() {
 
       {gameState.phase === "dead" && (
         <GameOverScreen state={gameState} onRestart={handleRestart} />
-      )}
-
-      {gameState.phase === "levelComplete" && (
-        <LevelCompleteScreen state={gameState} onNextLevel={handleNextLevel} />
       )}
 
       {gameState.phase === "victory" && (

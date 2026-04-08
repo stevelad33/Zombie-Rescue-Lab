@@ -37,6 +37,7 @@ export function buildLevel(
   const collisionWalls: THREE.Box3[] = [];
 
   buildRoom(scene, level, collisionWalls);
+  createMazeWalls(scene, level, collisionWalls);
 
   for (let i = 0; i < config.zombies; i++) {
     const z = createZombie(scene, i, level);
@@ -106,6 +107,107 @@ function buildRoom(
   const gridHelper = new THREE.GridHelper(ROOM_SIZE, 10, palette.accent, 0xdddddd);
   gridHelper.position.y = 0.01;
   scene.add(gridHelper);
+}
+
+// Maze wall definitions per level: [centerX, centerZ, widthX, widthZ]
+// Level 0 path (verified): start(0,0) → south to z=-3 → east past x=3 (gap z=-5→-1) →
+//   east past x=6 (gap z=-5→2) → east to x=7.5 → north past z=-1 (gap at x>6.5) →
+//   east past x=8.2 (gap at z>-1) → exit (8.5, 0)
+const MAZE_WALLS: [number, number, number, number][][] = [
+  // Level 0 — Full labyrinth "Lab Entrance"
+  [
+    [3,    -7,    0.4,  4  ],  // A1: x=3, z=−9→−5
+    [3,     4,    0.4, 10  ],  // A2: x=3, z=−1→9  (blocks direct east at z=0)
+    [6,    -7,    0.4,  4  ],  // B1: x=6, z=−9→−5
+    [6,     5.5,  0.4,  7  ],  // B2: x=6, z=2→9
+    [8.2,  -5,    0.4,  8  ],  // C:  x=8.2, z=−9→−1 (forces north approach to exit)
+    [2.75, -1,    7.5,  0.4],  // D:  z=−1, x=−1→6.5, gap at x>6.5
+    [-3,    4,   12,    0.4],  // E:  z=4, x=−9→3   (north dead-end block)
+    [-4.5, -5,    9,    0.4],  // F:  z=−5, x=−9→0  (south dead-end block)
+    [-4,   -1.5,  0.4,  7  ],  // G:  x=−4, z=−5→2  (western corridor wall)
+    [-1,    7,   14,    0.4],  // H:  z=7, x=−8→6   (north dead-end top)
+  ],
+  // Level 1 — Z-shaped channels "Research Wing"
+  [
+    [-2.5,  3,   13,   0.4],   // horizontal: z=3, x=−9→4 (gap east)
+    [ 2.5, -3,   13,   0.4],   // horizontal: z=−3, x=−4→9 (gap west)
+    [-5,    0,    0.4,  6  ],  // western pillar wall
+  ],
+  // Level 2 — Pillar corridor "Specimen Storage"
+  [
+    [-4, -3,  0.4,  8],
+    [-4,  5,  0.4,  6],
+    [ 4,  3,  0.4,  8],
+    [ 4, -5,  0.4,  6],
+    [ 0,  0,  6,    0.4],
+  ],
+  // Level 3 — Grid dividers "Containment Zone"
+  [
+    [-5,  0,  0.4, 14],
+    [ 2,  0,  0.4, 14],
+    [ 0,  5,  5,   0.4],
+    [ 0, -5,  5,   0.4],
+  ],
+  // Level 4 — Defensive positions "Reactor Core"
+  [
+    [-3, -3, 10,   0.4],
+    [-3,  3, 10,   0.4],
+    [-6,  0,  0.4,  6],
+    [ 3,  0,  0.4,  6],
+    [ 7,  3,  0.4, 14],
+  ],
+  // Level 5 — Dense barriers "Mutation Chamber"
+  [
+    [-2,  0,  0.4, 18],
+    [ 4,  0,  0.4, 18],
+    [ 1,  5,  6,   0.4],
+    [ 1, -5,  6,   0.4],
+    [-6,  4,  0.4, 12],
+    [ 7, -4,  0.4, 12],
+  ],
+  // Level 6 — Maximum complexity "Director's Lab"
+  [
+    [-4,  0,  0.4, 18],
+    [ 0,  0,  0.4, 18],
+    [ 5,  2,  0.4, 16],
+    [-2,  6,  8,   0.4],
+    [-2, -6,  8,   0.4],
+    [ 3,  6, 10,   0.4],
+    [ 3, -6, 10,   0.4],
+  ],
+  // Level 7 — Final boss open room "Rescue Honza"
+  [
+    [-6, -4,  0.4, 12],
+    [-6,  4,  0.4, 12],
+    [ 0, -7, 12,   0.4],
+    [ 0,  7, 12,   0.4],
+  ],
+];
+
+function createMazeWalls(
+  scene: THREE.Scene,
+  level: number,
+  collisionWalls: THREE.Box3[]
+) {
+  const defs = MAZE_WALLS[level] ?? [];
+  const palette = LEVEL_PALETTES[level] ?? LEVEL_PALETTES[0];
+  const wallColor = new THREE.Color(palette.wall).lerp(new THREE.Color(0xffffff), 0.35);
+  const mat = new THREE.MeshLambertMaterial({ color: wallColor });
+
+  for (const [cx, cz, wx, wz] of defs) {
+    const geo = new THREE.BoxGeometry(wx, WALL_HEIGHT, wz);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(cx, WALL_HEIGHT / 2, cz);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+
+    const box = new THREE.Box3(
+      new THREE.Vector3(cx - wx / 2, 0, cz - wz / 2),
+      new THREE.Vector3(cx + wx / 2, WALL_HEIGHT, cz + wz / 2)
+    );
+    collisionWalls.push(box);
+  }
 }
 
 function addLabDetails(scene: THREE.Scene, level: number, palette: (typeof LEVEL_PALETTES)[0]) {

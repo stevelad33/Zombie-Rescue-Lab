@@ -171,7 +171,50 @@ export function HUD({ state }: HUDProps) {
         }} />
       </div>
 
-      {state.health <= 30 && (
+      {state.phase === "levelTransition" && (
+        <div
+          style={{
+            position: "absolute",
+            top: "38%",
+            left: "50%",
+            transform: "translate(-50%, -50%)",
+            textAlign: "center",
+            pointerEvents: "none",
+            animation: "popIn 0.35s cubic-bezier(0.175,0.885,0.32,1.275) both",
+          }}
+        >
+          <div
+            style={{
+              background: "linear-gradient(135deg, #43e97b, #38f9d7)",
+              color: "#fff",
+              fontFamily: "'Segoe UI', Arial, sans-serif",
+              fontWeight: 900,
+              fontSize: 42,
+              letterSpacing: 2,
+              padding: "18px 52px",
+              borderRadius: 24,
+              boxShadow: "0 6px 32px rgba(67,233,123,0.55), 0 2px 8px rgba(0,0,0,0.18)",
+              whiteSpace: "nowrap",
+              textShadow: "0 2px 8px rgba(0,0,0,0.2)",
+            }}
+          >
+            ✅ LEVEL CLEAR!
+          </div>
+          <div style={{
+            marginTop: 10,
+            color: "#fff",
+            fontSize: 16,
+            fontWeight: 700,
+            fontFamily: "'Segoe UI', Arial, sans-serif",
+            textShadow: "0 1px 6px rgba(0,0,0,0.5)",
+            letterSpacing: 1,
+          }}>
+            Next level loading… 🚀
+          </div>
+        </div>
+      )}
+
+      {state.health <= 30 && state.phase !== "levelTransition" && (
         <div
           style={{
             position: "absolute",
@@ -184,6 +227,7 @@ export function HUD({ state }: HUDProps) {
           }}
         />
       )}
+
 
       <div
         style={{
@@ -208,6 +252,10 @@ export function HUD({ state }: HUDProps) {
         @keyframes healthPulse {
           0%, 100% { opacity: 0.3; }
           50% { opacity: 0.9; }
+        }
+        @keyframes popIn {
+          0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0; }
+          100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
         }
       `}</style>
     </div>

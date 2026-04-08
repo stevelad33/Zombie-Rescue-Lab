@@ -5,7 +5,7 @@ export interface GameState {
   health: number;
   ammo: number;
   score: number;
-  phase: "menu" | "playing" | "dead" | "levelComplete" | "victory";
+  phase: "menu" | "playing" | "dead" | "levelComplete" | "levelTransition" | "victory";
   zombiesKilled: number;
   antidotesCollected: number;
 }

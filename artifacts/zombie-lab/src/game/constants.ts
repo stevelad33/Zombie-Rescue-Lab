@@ -17,7 +17,7 @@ export const SHOOT_COOLDOWN = 0.4;
 export const AMMO_PER_CLIP = 12;
 
 export const LEVEL_CONFIGS = [
-  { zombies: 2, antidotes: 3, toxicPools: 1, name: "Lab Entrance" },
+  { zombies: 3, antidotes: 3, toxicPools: 1, name: "Lab Entrance" },
   { zombies: 3, antidotes: 3, toxicPools: 2, name: "Research Wing" },
   { zombies: 4, antidotes: 2, toxicPools: 2, name: "Specimen Storage" },
   { zombies: 5, antidotes: 2, toxicPools: 3, name: "Containment Zone" },

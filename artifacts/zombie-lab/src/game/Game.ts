@@ -42,6 +42,8 @@ export class Game {
   private toxicCooldown = 0;
   private levelClearTimer = 0;
   private animTime = 0;
+  private isTransitioning = false;
+  private transitionTimer = 0;
 
   private gunMesh: THREE.Group;
   private muzzleFlash: THREE.PointLight;
@@ -164,6 +166,8 @@ export class Game {
     this.yaw = 0;
     this.pitch = 0;
     this.levelClearTimer = 0;
+    this.isTransitioning = false;
+    this.transitionTimer = 0;
     this.currentState.ammo = AMMO_PER_CLIP;
     this.onStateChange({ ammo: AMMO_PER_CLIP });
   }
@@ -253,7 +257,7 @@ export class Game {
 
     this.animTime += delta;
 
-    if (this.currentState.phase === "playing") {
+    if (this.currentState.phase === "playing" || this.currentState.phase === "levelTransition") {
       this.update(delta);
     }
 
@@ -279,6 +283,14 @@ export class Game {
       this.muzzleFlashTimer -= delta;
       if (this.muzzleFlashTimer <= 0) this.muzzleFlash.intensity = 0;
     }
+
+    if (this.isTransitioning && this.transitionTimer > 0) {
+      this.transitionTimer -= delta;
+      if (this.transitionTimer <= 0) {
+        this.isTransitioning = false;
+        this.nextLevel();
+      }
+    }
   }
 
   private updatePlayer(delta: number) {
@@ -303,16 +315,32 @@ export class Game {
 
     this.playerVelocity.y += GRAVITY * delta;
 
-    const nextPos = this.camera.position.clone();
-    nextPos.x += this.playerVelocity.x * delta;
-    nextPos.z += this.playerVelocity.z * delta;
-
     const half = ROOM_SIZE / 2 - 0.5;
-    nextPos.x = Math.max(-half, Math.min(half, nextPos.x));
-    nextPos.z = Math.max(-half, Math.min(half, nextPos.z));
+    const pr = 0.4;
 
-    this.camera.position.x = nextPos.x;
-    this.camera.position.z = nextPos.z;
+    const nextX = Math.max(-half, Math.min(half,
+      this.camera.position.x + this.playerVelocity.x * delta));
+    const boxX = new THREE.Box3(
+      new THREE.Vector3(nextX - pr, 0.1, this.camera.position.z - pr),
+      new THREE.Vector3(nextX + pr, PLAYER_HEIGHT * 0.9, this.camera.position.z + pr)
+    );
+    let blockedX = false;
+    for (const wall of this.collisionWalls) {
+      if (boxX.intersectsBox(wall)) { blockedX = true; break; }
+    }
+    if (!blockedX) this.camera.position.x = nextX;
+
+    const nextZ = Math.max(-half, Math.min(half,
+      this.camera.position.z + this.playerVelocity.z * delta));
+    const boxZ = new THREE.Box3(
+      new THREE.Vector3(this.camera.position.x - pr, 0.1, nextZ - pr),
+      new THREE.Vector3(this.camera.position.x + pr, PLAYER_HEIGHT * 0.9, nextZ + pr)
+    );
+    let blockedZ = false;
+    for (const wall of this.collisionWalls) {
+      if (boxZ.intersectsBox(wall)) { blockedZ = true; break; }
+    }
+    if (!blockedZ) this.camera.position.z = nextZ;
     this.camera.position.y += this.playerVelocity.y * delta;
 
     if (this.camera.position.y <= PLAYER_HEIGHT) {
@@ -476,18 +504,16 @@ export class Game {
     if (!this.exit.isOpen) return;
 
     const dist = this.camera.position.distanceTo(this.exit.position);
-    if (dist < 2.5) {
+    if (dist < 2.5 && !this.isTransitioning) {
+      this.isTransitioning = true;
       if (this.currentState.level >= 7) {
         this.onStateChange({ phase: "victory" });
         this.currentState.phase = "victory";
         if (document.pointerLockElement) document.exitPointerLock();
       } else {
-        this.levelClearTimer += delta;
-        if (this.levelClearTimer > 0.3) {
-          this.onStateChange({ phase: "levelComplete" });
-          this.currentState.phase = "levelComplete";
-          if (document.pointerLockElement) document.exitPointerLock();
-        }
+        this.transitionTimer = 1.8;
+        this.onStateChange({ phase: "levelTransition" });
+        this.currentState.phase = "levelTransition";
       }
     }
   }
@@ -508,6 +534,8 @@ export class Game {
   }
 
   nextLevel() {
+    this.isTransitioning = false;
+    this.transitionTimer = 0;
     const nextLevel = this.currentState.level + 1;
     this.currentState.level = nextLevel;
     this.currentState.phase = "playing";
